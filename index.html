@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>荒島求生</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#172b24;color:white;font-family:Arial;text-align:center;overflow:hidden}
+h2{margin:12px}
+#info{padding:8px;background:#263d32}
+canvas{display:block;width:100%;height:58vh;background:#8bd3d0;touch-action:none}
+.controls{display:flex;justify-content:center;gap:18px;padding:15px}
+button{font-size:20px;padding:15px 22px;border:0;border-radius:12px;background:#e6b65c;color:#352817;font-weight:bold;touch-action:none}
+#msg{font-size:14px;padding:5px}
+</style>
+</head>
+<body>
+<h2>🏝️ 荒島求生</h2>
+<div id="info">❤️ 生命：100　🍖 飢餓：100<br>🪵 木材：0　🪨 石頭：0</div>
+<canvas id="game" width="800" height="450"></canvas>
+<div class="controls">
+<button id="left">◀ 左</button>
+<button id="jump">跳躍</button>
+<button id="right">右 ▶</button>
+</div>
+<div class="controls">
+<button id="gather">採集資源</button>
+<button id="build">建造營地（8木＋5石）</button>
+</div>
+<div id="msg">在荒島收集資源，努力生存下去！</div>
+<script>
+const c=document.getElementById("game"),ctx=c.getContext("2d");
+let x=100,y=330,vy=0,ground=330,dir=0;
+let wood=0,stone=0,food=100,hp=100,day=1,built=false;
+let trees=[220,430,680],rocks=[340,590],berries=[150,520];
+let keys={};
+function button(id,fn){
+let b=document.getElementById(id);
+b.addEventListener("touchstart",e=>{e.preventDefault();fn(true)},{passive:false});
+b.addEventListener("touchend",e=>{e.preventDefault();fn(false)},{passive:false});
+b.addEventListener("mousedown",()=>fn(true));
+b.addEventListener("mouseup",()=>fn(false));
+}
+button("left",v=>keys.left=v);
+button("right",v=>keys.right=v);
+button("jump",v=>{if(v&&y>=ground)vy=-13});
+document.getElementById("gather").onclick=()=>{
+let near=(a)=>a.some(n=>Math.abs(n-x)<65);
+if(near(trees)){wood+=2;trees=trees.filter(n=>Math.abs(n-x)>65)}
+else if(near(rocks)){stone+=2;rocks=rocks.filter(n=>Math.abs(n-x)>65)}
+else if(near(berries)){food=Math.min(100,food+20);berries=berries.filter(n=>Math.abs(n-x)>65)}
+else document.getElementById("msg").textContent="靠近樹木、石頭或果實才能採集！";
+};
+document.getElementById("build").onclick=()=>{
+if(wood>=8&&stone>=5&&!built){wood-=8;stone-=5;built=true;document.getElementById("msg").textContent="🎉 營地建造成功！你有地方休息了！"}
+else document.getElementById("msg").textContent=built?"營地已經建好了！":"材料不足，需要8木材和5石頭。";
+};
+function draw(){
+ctx.clearRect(0,0,800,450);
+ctx.fillStyle="#78c9d0";ctx.fillRect(0,0,800,330);
+ctx.fillStyle="#e8d08a";ctx.fillRect(0,330,800,120);
+ctx.fillStyle="#27834d";
+trees.forEach(n=>{ctx.fillRect(n-8,270,16,60);ctx.beginPath();ctx.arc(n,260,28,0,7);ctx.fill()});
+ctx.fillStyle="#777";
+rocks.forEach(n=>{ctx.beginPath();ctx.arc(n,315,18,0,7);ctx.fill()});
+ctx.fillStyle="#d52d50";
+berries.forEach(n=>{ctx.beginPath();ctx.arc(n,310,10,0,7);ctx.fill()});
+if(built){ctx.fillStyle="#87552d";ctx.fillRect(650,275,90,55);ctx.fillStyle="#b64b35";ctx.beginPath();ctx.moveTo(640,275);ctx.lineTo(695,225);ctx.lineTo(750,275);ctx.fill()}
+ctx.fillStyle="#2548a0";ctx.fillRect(x-12,y-35,24,35);
+ctx.fillStyle="#f1c49a";ctx.beginPath();ctx.arc(x,y-45,12,0,7);ctx.fill();
+ctx.fillStyle="#fff";ctx.font="18px Arial";ctx.fillText("第 "+day+" 天",15,30);
+}
+function loop(){
+if(keys.left)x=Math.max(15,x-4);
+if(keys.right)x=Math.min(785,x+4);
+y+=vy;vy+=0.6;if(y>ground){y=ground;vy=0}
+draw();requestAnimationFrame(loop);
+}
+setInterval(()=>{food=Math.max(0,food-2);if(food===0)hp=Math.max(0,hp-3);day++;document.getElementById("info").innerHTML=`❤️ 生命：${hp}　🍖 飢餓：${food}<br>🪵 木材：${wood}　🪨 石頭：${stone}`;if(hp===0)document.getElementById("msg").textContent="你倒下了，請重新挑戰！"},10000);
+loop();
+</script>
+</body>
+</html>
